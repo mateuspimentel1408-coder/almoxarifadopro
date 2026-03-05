@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almoxarifado Pro - Sistema de Gestão de Estoque</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-enter {
+            animation: modalEnter 0.2s ease-out;
+        }
+        @keyframes modalEnter {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .low-stock {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-left: 4px solid #ef4444;
+        }
+        .normal-stock {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border-left: 4px solid #22c55e;
+        }
+        .medium-stock {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+        }
+        .login-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        .user-avatar {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+        /* Melhorias para mobile */
+        @media (max-width: 768px) {
+            aside { width: 100%; position: fixed; bottom: 0; height: auto; z-index: 50; }
+            #main-app { flex-direction: column; }
+            main { margin-bottom: 80px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 overflow-hidden">
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen" class="fixed inset-0 login-bg flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 modal-enter">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl flex items-center justify-center shadow-lg mx-auto mb-4">
+                    <i class="fas fa-warehouse text-white text-3xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800">Almoxarifado Pro</h1>
+                <p class="text-slate-500 mt-1">Sistema de Gestão de Estoque</p>
+            </div>
+            
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Usuário</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3 text-slate-400"></i>
+                        <input type="text" id="login-username" required 
+                               class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Digite seu usuário">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Senha</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3 text-slate-400"></i>
+                        <input type="password" id="login-password" required 
+                               class="w-full pl-10 pr-10 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Digite sua senha">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', 'password-icon')" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600">
+                            <i id="password-icon" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-lg text-sm">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <span id="login-error-msg">Usuário ou senha incorretos</span>
+                </div>
+                
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white rounded-lg font-semibold shadow-lg shadow-blue-200 transition-all transform hover:scale-[1.02]">
+                    <i class="fas fa-sign-in-alt mr-2"></i>
+                    Entrar no Sistema
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-slate-50 rounded-lg">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Usuário Padrão:</p>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between items-center p-2 bg-white rounded border border-slate-200">
+                        <span class="font-medium text-slate-700">admin</span>
+                        <span class="text-slate-500">senha: admin123</span>
+                        <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Admin</span>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400 mt-2 text-center">Crie novos usuários após o login</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Container (inicialmente escondido) -->
+    <div id="main-app" class="flex h-screen hidden">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-slate-200 flex flex-col shadow-lg z-20">
+            <div class="p-6 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-warehouse text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg text-slate-800 leading-tight">Almoxarifado</h1>
+                        <p class="text-xs text-slate-500">Pro System</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4">
+                <div class="px-4 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">Menu Principal</div>
+                
+                <button onclick="showSection('dashboard')" id="nav-dashboard" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-slate-600 hover:text-blue-600 transition-colors border-r-2 border-transparent">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </button>
+
+                <button onclick="showSection('materials')" id="nav-materials" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-slate-600 hover:text-blue-600 transition-colors border-r-2 border-transparent">
+                    <i class="fas fa-boxes w-5"></i>
+                    <span class="font-medium">Cadastro de Materiais</span>
+                </button>
+
+                <button onclick="showSection('stock')" id="nav-stock" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-slate-600 hover:text-blue-600 transition-colors border-r-2 border-transparent">
+                    <i class="fas fa-clipboard-list w-5"></i>
+                    <span class="font-medium">Controle de Estoque</span>
+                </button>
+
+                <button onclick="showSection('movements')" id="nav-movements" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-slate-600 hover:text-blue-600 transition-colors border-r-2 border-transparent">
+                    <i class="fas fa-exchange-alt w-5"></i>
+                    <span class="font-medium">Movimentações</span>
+                </button>
+
+                <!-- Menu de Usuários - Apenas para Admin -->
+                <button onclick="showSection('users')" id="nav-users" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-slate-600 hover:text-blue-600 transition-colors border-r-2 border-transparent hidden">
+                    <i class="fas fa-users-cog w-5"></i>
+                    <span class="font-medium">Gerenciar Usuários</span>
+                </button>
+
+                <div class="px-4 mt-6 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">Operações</div>
+                
+                <button onclick="openEntryModal()" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-emerald-600 hover:bg-emerald-50 transition-colors">
+                    <i class="fas fa-arrow-down w-5"></i>
+                    <span class="font-medium">Registrar Entrada</span>
+                </button>
+
+                <button onclick="openExitModal()" class="sidebar-item w-full flex items-center gap-3 px-6 py-3 text-rose-600 hover:bg-rose-50 transition-colors">
+                    <i class="fas fa-arrow-up w-5"></i>
+                    <span class="font-medium">Registrar Saída</span>
+                </button>
+            </nav>
+
+            <!-- Perfil do Usuário Logado -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <div class="flex items-center gap-3 mb-3">
+                    <div id="user-avatar" class="w-10 h-10 rounded-full user-avatar flex items-center justify-center text-white text-sm font-bold shadow-md">
+                        AD
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="user-name" class="text-sm font-bold text-slate-700 truncate">Administrador</p>
+                        <p id="user-role" class="text-xs text-slate-500 truncate">Administrador</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="w-full py-2 px-3 bg-white border border-slate-200 rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all text-sm font-medium flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Sair do Sistema
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Top Header -->
+            <header class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between shadow-sm z-10">
+                <div>
+                    <h2 id="page-title" class="text-2xl font-bold text-slate-800">Dashboard</h2>
+                    <p id="page-subtitle" class="text-sm text-slate-500 mt-1">Visão geral do almoxarifado</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="relative">
+                        <input type="text" id="globalSearch" placeholder="Buscar materiais..." 
+                               class="pl-10 pr-4 py-2 w-64 bg-slate-100 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-sm"
+                               onkeyup="globalSearch(this.value)">
+                        <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                    </div>
+                    <button class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors relative">
+                        <i class="fas fa-bell"></i>
+                        <span id="notification-badge" class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full hidden"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-y-auto p-8 bg-slate-50/50">
+                
+                <!-- DASHBOARD SECTION -->
+                <section id="section-dashboard" class="fade-in">
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+                                    <i class="fas fa-box text-xl"></i>
+                                </div>
+                                <span class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                                    <i class="fas fa-arrow-up mr-1"></i>Total
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-800" id="stat-total-items">0</h3>
+                            <p class="text-sm text-slate-500 mt-1">Itens em Estoque</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+                                    <i class="fas fa-check-circle text-xl"></i>
+                                </div>
+                                <span class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                                    OK
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-800" id="stat-ok-items">0</h3>
+                            <p class="text-sm text-slate-500 mt-1">Estoque Normal</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+                                    <i class="fas fa-exclamation-triangle text-xl"></i>
+                                </div>
+                                <span class="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
+                                    Atenção
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-800" id="stat-warning-items">0</h3>
+                            <p class="text-sm text-slate-500 mt-1">Estoque Baixo</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
+                                    <i class="fas fa-times-circle text-xl"></i>
+                                </div>
+                                <span class="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-1 rounded-full">
+                                    Crítico
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-800" id="stat-critical-items">0</h3>
+                            <p class="text-sm text-slate-500 mt-1">Estoque Crítico</p>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity & Low Stock -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Recent Movements -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-bold text-slate-800">Últimas Movimentações</h3>
+                                <button onclick="showSection('movements')" class="text-sm text-blue-600 hover:text-blue-700 font-medium">
+                                    Ver todas
+                                </button>
+                            </div>
+                            <div class="divide-y divide-slate-100" id="recent-movements-list">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Low Stock Alert -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-rose-50 to-transparent">
+                                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fas fa-bell text-rose-500"></i>
+                                    Alertas de Estoque Baixo
+                                </h3>
+                            </div>
+                            <div class="divide-y divide-slate-100" id="low-stock-list">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MATERIALS SECTION -->
+                <section id="section-materials" class="hidden fade-in">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="relative">
+                                    <input type="text" id="materialSearch" placeholder="Buscar material..." 
+                                           class="pl-10 pr-4 py-2 w-64 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                           onkeyup="filterMaterials()">
+                                    <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                                </div>
+                                <select id="categoryFilter" onchange="filterMaterials()" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                    <option value="">Todas Categorias</option>
+                                    <option value="eletricos">Materiais Elétricos</option>
+                                    <option value="hidraulicos">Materiais Hidráulicos</option>
+                                    <option value="ferramentas">Ferramentas</option>
+                                    <option value="epi">EPIs</option>
+                                    <option value="escritorio">Escritório</option>
+                                    <option value="limpeza">Limpeza</option>
+                                    <option value="outros">Outros</option>
+                                </select>
+                            </div>
+                            <button onclick="openMaterialModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium flex items-center gap-2 transition-colors shadow-md shadow-blue-200">
+                                <i class="fas fa-plus"></i>
+                                Novo Material
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Código</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Material</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoria</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Unidade</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Estoque Min.</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="materials-table-body" class="divide-y divide-slate-100">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="empty-materials" class="hidden py-12 text-center">
+                            <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-box-open text-slate-400 text-2xl"></i>
+                            </div>
+                            <p class="text-slate-500">Nenhum material cadastrado</p>
+                            <button onclick="openMaterialModal()" class="mt-2 text-blue-600 hover:text-blue-700 font-medium text-sm">
+                                Cadastrar primeiro material
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STOCK SECTION -->
+                <section id="section-stock" class="hidden fade-in">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="relative">
+                                    <input type="text" id="stockSearch" placeholder="Buscar no estoque..." 
+                                           class="pl-10 pr-4 py-2 w-64 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                           onkeyup="filterStock()">
+                                    <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="showSection('movements')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium text-sm transition-colors">
+                                    Histórico
+                                </button>
+                                <button onclick="openEntryModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium flex items-center gap-2 transition-colors">
+                                    <i class="fas fa-plus"></i>
+                                    Entrada
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Material</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoria</th>
+                                        <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Qtd. Atual</th>
+                                        <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Minimo</th>
+                                        <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stock-table-body" class="divide-y divide-slate-100">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MOVEMENTS SECTION -->
+                <section id="section-movements" class="hidden fade-in">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="relative">
+                                    <input type="text" id="movementSearch" placeholder="Buscar movimentação..." 
+                                           class="pl-10 pr-4 py-2 w-64 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                           onkeyup="filterMovements()">
+                                    <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                                </div>
+                                <select id="movementTypeFilter" onchange="filterMovements()" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                    <option value="">Todos Tipos</option>
+                                    <option value="entry">Entradas</option>
+                                    <option value="exit">Saídas</option>
+                                </select>
+                                <input type="date" id="movementDateFilter" onchange="filterMovements()" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                            </div>
+                            <button onclick="exportMovements()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium flex items-center gap-2 transition-colors text-sm">
+                                <i class="fas fa-download"></i>
+                                Exportar
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Data/Hora</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Material</th>
+                                        <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Qtd.</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Responsável</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Observação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="movements-table-body" class="divide-y divide-slate-100">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- USERS SECTION (Admin Only) -->
+                <section id="section-users" class="hidden fade-in">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-4 bg-gradient-to-r from-indigo-50 to-transparent">
+                            <div>
+                                <h3 class="font-bold text-lg text-slate-800">Gerenciamento de Usuários</h3>
+                                <p class="text-sm text-slate-500">Crie e gerencie usuários do sistema</p>
+                            </div>
+                            <button onclick="openUserModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium flex items-center gap-2 transition-colors shadow-md shadow-indigo-200">
+                                <i class="fas fa-user-plus"></i>
+                                Novo Usuário
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Usuário</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nome</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Perfil</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Criado em</th>
+                                        <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body" class="divide-y divide-slate-100">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="empty-users" class="hidden py-12 text-center">
+                            <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-users text-slate-400 text-2xl"></i>
+                            </div>
+                            <p class="text-slate-500">Nenhum usuário cadastrado</p>
+                        </div>
+                    </div>
+
+                    <!-- Info Card -->
+                    <div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-6">
+                        <h4 class="font-semibold text-blue-900 mb-2 flex items-center gap-2">
+                            <i class="fas fa-info-circle"></i>
+                            Informações sobre Permissões
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-blue-800">
+                            <div>
+                                <p class="font-medium mb-1">Administrador:</p>
+                                <ul class="list-disc list-inside space-y-1 text-blue-700">
+                                    <li>Acesso total ao sistema</li>
+                                    <li>Cadastrar/editar materiais</li>
+                                    <li>Gerenciar usuários</li>
+                                    <li>Visualizar relatórios</li>
+                                    <li>Excluir registros</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <p class="font-medium mb-1">Operador:</p>
+                                <ul class="list-disc list-inside space-y-1 text-blue-700">
+                                    <li>Registrar entradas e saídas</li>
+                                    <li>Visualizar estoque</li>
+                                    <li>Consultar movimentações</li>
+                                    <li>Não pode excluir registros</li>
+                                    <li>Não pode gerenciar usuários</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: Add/Edit Material -->
+    <div id="material-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 modal-enter overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-blue-50 to-transparent">
+                <h3 class="font-bold text-lg text-slate-800" id="material-modal-title">Novo Material</h3>
+                <button onclick="closeMaterialModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="material-form" onsubmit="saveMaterial(event)" class="p-6 space-y-4">
+                <input type="hidden" id="material-id">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nome do Material *</label>
+                        <input type="text" id="material-name" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: Parafuso Sextavado M8">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Código/SKU</label>
+                        <input type="text" id="material-code" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: MAT-001">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Categoria *</label>
+                        <select id="material-category" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">Selecione...</option>
+                            <option value="eletricos">Materiais Elétricos</option>
+                            <option value="hidraulicos">Materiais Hidráulicos</option>
+                            <option value="ferramentas">Ferramentas</option>
+                            <option value="epi">EPIs</option>
+                            <option value="escritorio">Escritório</option>
+                            <option value="limpeza">Limpeza</option>
+                            <option value="outros">Outros</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Unidade *</label>
+                        <select id="material-unit" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="un">Unidade</option>
+                            <option value="kg">Quilograma</option>
+                            <option value="mt">Metro</option>
+                            <option value="lt">Litro</option>
+                            <option value="cx">Caixa</option>
+                            <option value="pc">Pacote</option>
+                            <option value="rl">Rolo</option>
+                            <option value="par">Par</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Estoque Mínimo *</label>
+                        <input type="number" id="material-min-stock" required min="0" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: 10">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
+                    <textarea id="material-description" rows="2" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="Detalhes adicionais sobre o material..."></textarea>
+                </div>
+                
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeMaterialModal()" class="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-lg shadow-blue-200">
+                        Salvar Material
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add/Edit User -->
+    <div id="user-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 modal-enter overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-transparent">
+                <h3 class="font-bold text-lg text-slate-800" id="user-modal-title">Novo Usuário</h3>
+                <button onclick="closeUserModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="user-form" onsubmit="saveUser(event)" class="p-6 space-y-4">
+                <input type="hidden" id="user-id">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nome Completo *</label>
+                        <input type="text" id="user-fullname" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="Ex: João da Silva">
+                    </div>
+                    
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nome de Usuário *</label>
+                        <input type="text" id="user-username" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="Ex: joao.silva">
+                        <p class="text-xs text-slate-500 mt-1">Este será o login para acessar o sistema</p>
+                    </div>
+                    
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Senha *</label>
+                        <div class="relative">
+                            <input type="password" id="user-password" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="Mínimo 4 caracteres">
+                            <button type="button" onclick="togglePasswordVisibility('user-password', 'user-password-icon')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                                <i id="user-password-icon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Perfil *</label>
+                        <select id="user-role" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="operator">Operador (Entradas/Saídas apenas)</option>
+                            <option value="admin">Administrador (Acesso total)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                        <select id="user-active" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="true">Ativo</option>
+                            <option value="false">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeUserModal()" class="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors shadow-lg shadow-indigo-200">
+                        Salvar Usuário
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Entry Movement -->
+    <div id="entry-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 modal-enter overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-emerald-50 to-transparent">
+                <h3 class="font-bold text-lg text-emerald-800">
+                    <i class="fas fa-arrow-down mr-2"></i>
+                    Registrar Entrada
+                </h3>
+                <button onclick="closeEntryModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="entry-form" onsubmit="saveEntry(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Material *</label>
+                    <select id="entry-material" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                        <option value="">Selecione o material...</option>
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Quantidade *</label>
+                        <input type="number" id="entry-quantity" required min="1" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder="Ex: 50">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Data *</label>
+                        <input type="datetime-local" id="entry-date" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Responsável *</label>
+                    <input type="text" id="entry-responsible" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder="Nome do responsável pela entrada">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Observação</label>
+                    <textarea id="entry-notes" rows="2" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none" placeholder="Fornecedor, NF, ou outros detalhes..."></textarea>
+                </div>
+                
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeEntryModal()" class="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors shadow-lg shadow-emerald-200">
+                        Confirmar Entrada
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Exit Movement -->
+    <div id="exit-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 modal-enter overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-rose-50 to-transparent">
+                <h3 class="font-bold text-lg text-rose-800">
+                    <i class="fas fa-arrow-up mr-2"></i>
+                    Registrar Saída
+                </h3>
+                <button onclick="closeExitModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="exit-form" onsubmit="saveExit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Material *</label>
+                    <select id="exit-material" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent">
+                        <option value="">Selecione o material...</option>
+                    </select>
+                    <p id="exit-stock-info" class="text-xs text-slate-500 mt-1 hidden"></p>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Quantidade *</label>
+                        <input type="number" id="exit-quantity" required min="1" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent" placeholder="Ex: 5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Data *</label>
+                        <input type="datetime-local" id="exit-date" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Responsável *</label>
+                    <input type="text" id="exit-responsible" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent" placeholder="Nome do responsável pela saída">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Destino/Setor *</label>
+                    <input type="text" id="exit-destination" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent" placeholder="Ex: Obra Norte, Manutenção, etc">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Observação</label>
+                    <textarea id="exit-notes" rows="2" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent resize-none" placeholder="Motivo da retirada, OS, etc..."></textarea>
+                </div>
+                
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeExitModal()" class="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-medium transition-colors shadow-lg shadow-rose-200">
+                        Confirmar Saída
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-slate-800 text-white px-6 py-3 rounded-lg shadow-2xl flex items-center gap-3">
+            <i id="toast-icon" class="fas fa-check-circle text-emerald-400"></i>
+            <span id="toast-message" class="font-medium">Operação realizada com sucesso!</span>
+        </div>
+    </div>
+
+    <script>
+        // ============ DATA STORE ============
+        // Usando localStorage para persistência local (dados ficam no navegador)
+        let materials = JSON.parse(localStorage.getItem('almoxarifado_materials')) || [
+            { id: 1, name: 'Parafuso Sextavado M8 x 25mm', code: 'PAR-001', category: 'ferramentas', unit: 'un', minStock: 50, description: 'Aço carbono zincado', stock: 120 },
+            { id: 2, name: 'Fio Cabo Flexível 2,5mm', code: 'FIO-001', category: 'eletricos', unit: 'mt', minStock: 100, description: 'Preto - 750V', stock: 85 },
+            { id: 3, name: 'Luva de Proteção EPI', code: 'EPI-001', category: 'epi', unit: 'par', minStock: 20, description: 'Luva vaqueta', stock: 15 },
+            { id: 4, name: 'Resistência para Chuveiro', code: 'RES-001', category: 'eletricos', unit: 'un', minStock: 10, description: '5500W 220V', stock: 8 },
+            { id: 5, name: 'Tubo PVC 3/4"', code: 'HID-001', category: 'hidraulicos', unit: 'un', minStock: 30, description: 'Barra com 6 metros', stock: 45 }
+        ];
+        
+        let movements = JSON.parse(localStorage.getItem('almoxarifado_movements')) || [
+            { id: 1, type: 'entry', materialId: 1, quantity: 100, date: '2024-01-15T10:30', responsible: 'João Silva', notes: 'Entrada inicial', destination: '' },
+            { id: 2, type: 'exit', materialId: 1, quantity: 20, date: '2024-01-16T14:20', responsible: 'Pedro Santos', notes: 'OS #1234', destination: 'Obra Norte' },
+            { id: 3, type: 'entry', materialId: 2, quantity: 200, date: '2024-01-17T09:00', responsible: 'Maria Oliveira', notes: 'NF 4567', destination: '' },
+            { id: 4, type: 'exit', materialId: 3, quantity: 5, date: '2024-01-18T16:45', responsible: 'Carlos Lima', notes: 'Manutenção', destination: 'Setor Elétrico' }
+        ];
+
+        // ============ USER MANAGEMENT ============
+        let users = JSON.parse(localStorage.getItem('almoxarifado_users')) || [
+            { 
+                id: 1, 
+                username: 'admin', 
+                password: btoa('admin123'), // Senha criptografada em base64
+                fullName: 'Administrador', 
+                role: 'admin', 
+                active: true,
+                createdAt: new Date().toISOString()
+            }
+        ];
+        
+        let currentUser = null;
+
+        // Category Labels
+        const categoryLabels = {
+            'eletricos': 'Materiais Elétricos',
+            'hidraulicos': 'Materiais Hidráulicos',
+            'ferramentas': 'Ferramentas',
+            'epi': 'EPIs',
+            'escritorio': 'Escritório',
+            'limpeza': 'Limpeza',
+            'outros': 'Outros'
+        };
+
+        const unitLabels = {
+            'un': 'Unidade',
+            'kg': 'Quilograma',
+            'mt': 'Metro',
+            'lt': 'Litro',
+            'cx': 'Caixa',
+            'pc': 'Pacote',
+            'rl': 'Rolo',
+            'par': 'Par'
+        };
+
+        const roleLabels = {
+            'admin': 'Administrador',
+            'operator': 'Operador'
+        };
+
+        // ============ AUTHENTICATION ============
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('login-username').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            const errorMsg = document.getElementById('login-error-msg');
+            
+            // Buscar usuário
+            const user = users.find(u => u.username === username && u.active);
+            
+            if (!user) {
+                errorMsg.textContent = 'Usuário não encontrado ou inativo';
+                errorDiv.classList.remove('hidden');
+                document.getElementById('login-form').classList.add('shake');
+                setTimeout(() => document.getElementById('login-form').classList.remove('shake'), 500);
+                return;
+            }
+            
+            // Verificar senha (comparar com base64)
+            if (user.password !== btoa(password)) {
+                errorMsg.textContent = 'Senha incorreta';
+                errorDiv.classList.remove('hidden');
+                document.getElementById('login-form').classList.add('shake');
+                setTimeout(() => document.getElementById('login-form').classList.remove('shake'), 500);
+                return;
+            }
+            
+            // Login bem-sucedido
+            currentUser = user;
+            localStorage.setItem('almoxarifado_currentUser', JSON.stringify(user));
+            
+            // Mostrar app principal
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            
+            // Atualizar interface do usuário
+            updateUserInterface();
+            
+            // Inicializar dados
+            initializeApp();
+            
+            showToast(`Bem-vindo, ${user.fullName}!`, 'success');
+        }
+
+        function logout() {
+            if (confirm('Deseja realmente sair do sistema?')) {
+                currentUser = null;
+                localStorage.removeItem('almoxarifado_currentUser');
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('login-form').reset();
+                document.getElementById('login-error').classList.add('hidden');
+            }
+        }
+
+        function updateUserInterface() {
+            if (!currentUser) return;
+            
+            // Atualizar avatar e nome no sidebar
+            const initials = currentUser.fullName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            document.getElementById('user-avatar').textContent = initials;
+            document.getElementById('user-name').textContent = currentUser.fullName;
+            document.getElementById('user-role').textContent = roleLabels[currentUser.role];
+            
+            // Mostrar menu de usuários apenas para admin
+            if (currentUser.role === 'admin') {
+                document.getElementById('nav-users').classList.remove('hidden');
+            } else {
+                document.getElementById('nav-users').classList.add('hidden');
+            }
+        }
+
+        function checkAuth() {
+            const savedUser = localStorage.getItem('almoxarifado_currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                // Verificar se usuário ainda existe e está ativo
+                const userExists = users.find(u => u.id === currentUser.id && u.active);
+                if (userExists) {
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('main-app').classList.remove('hidden');
+                    updateUserInterface();
+                    initializeApp();
+                } else {
+                    localStorage.removeItem('almoxarifado_currentUser');
+                }
+            }
+        }
+
+        // ============ USER CRUD ============
+        function renderUsers() {
+            const tbody = document.getElementById('users-table-body');
+            
+            if (users.length === 0) {
+                document.getElementById('empty-users').classList.remove('hidden');
+                tbody.innerHTML = '';
+                return;
+            }
+            
+            document.getElementById('empty-users').classList.add('hidden');
+            
+            tbody.innerHTML = users.map(u => {
+                const isCurrentUser = currentUser && u.id === currentUser.id;
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors ${isCurrentUser ? 'bg-blue-50/50' : ''}">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">
+                                    ${u.fullName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                                </div>
+                                <div>
+                                    <div class="text-sm font-medium text-slate-900">${u.username}</div>
+                                    ${isCurrentUser ? '<span class="text-xs text-blue-600 font-medium">(Você)</span>' : ''}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-700">${u.fullName}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                                ${roleLabels[u.role]}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${u.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                                ${u.active ? 'Ativo' : 'Inativo'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-500">${formatDate(u.createdAt)}</td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="editUser(${u.id})" class="text-indigo-600 hover:text-indigo-800 mr-3 text-sm font-medium" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            ${!isCurrentUser ? `
+                                <button onclick="toggleUserStatus(${u.id})" class="${u.active ? 'text-amber-600 hover:text-amber-800' : 'text-emerald-600 hover:text-emerald-800'} mr-3 text-sm font-medium" title="${u.active ? 'Desativar' : 'Ativar'}">
+                                    <i class="fas fa-${u.active ? 'ban' : 'check'}"></i>
+                                </button>
+                                <button onclick="deleteUser(${u.id})" class="text-rose-600 hover:text-rose-800 text-sm font-medium" title="Excluir">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            ` : '<span class="text-slate-300 text-sm">—</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openUserModal(user = null) {
+            const modal = document.getElementById('user-modal');
+            const form = document.getElementById('user-form');
+            const title = document.getElementById('user-modal-title');
+            
+            if (user) {
+                title.textContent = 'Editar Usuário';
+                document.getElementById('user-id').value = user.id;
+                document.getElementById('user-fullname').value = user.fullName;
+                document.getElementById('user-username').value = user.username;
+                document.getElementById('user-username').disabled = true; // Não permite alterar username
+                document.getElementById('user-password').required = false; // Senha opcional na edição
+                document.getElementById('user-password').placeholder = 'Deixe em branco para manter a atual';
+                document.getElementById('user-role').value = user.role;
+                document.getElementById('user-active').value = user.active.toString();
+            } else {
+                title.textContent = 'Novo Usuário';
+                form.reset();
+                document.getElementById('user-id').value = '';
+                document.getElementById('user-username').disabled = false;
+                document.getElementById('user-password').required = true;
+                document.getElementById('user-password').placeholder = 'Mínimo 4 caracteres';
+                document.getElementById('user-active').value = 'true';
+            }
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeUserModal() {
+            const modal = document.getElementById('user-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('user-username').disabled = false;
+        }
+
+        function saveUser(e) {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Apenas administradores podem gerenciar usuários!', 'error');
+                return;
+            }
+            
+            const id = document.getElementById('user-id').value;
+            const fullName = document.getElementById('user-fullname').value.trim();
+            const username = document.getElementById('user-username').value.trim().toLowerCase();
+            const password = document.getElementById('user-password').value;
+            const role = document.getElementById('user-role').value;
+            const active = document.getElementById('user-active').value === 'true';
+            
+            // Validações
+            if (!fullName || !username) {
+                showToast('Preencha todos os campos obrigatórios!', 'error');
+                return;
+            }
+            
+            if (!id && !password) {
+                showToast('Senha é obrigatória para novos usuários!', 'error');
+                return;
+            }
+            
+            if (password && password.length < 4) {
+                showToast('A senha deve ter pelo menos 4 caracteres!', 'error');
+                return;
+            }
+            
+            if (!id) {
+                // Verificar se username já existe
+                if (users.some(u => u.username === username)) {
+                    showToast('Nome de usuário já existe!', 'error');
+                    return;
+                }
+                
+                // Criar novo usuário
+                const newUser = {
+                    id: Date.now(),
+                    username: username,
+                    password: btoa(password), // Criptografar senha
+                    fullName: fullName,
+                    role: role,
+                    active: active,
+                    createdAt: new Date().toISOString()
+                };
+                
+                users.push(newUser);
+                showToast('Usuário criado com sucesso!', 'success');
+            } else {
+                // Editar usuário existente
+                const index = users.findIndex(u => u.id === parseInt(id));
+                if (index === -1) {
+                    showToast('Usuário não encontrado!', 'error');
+                    return;
+                }
+                
+                users[index].fullName = fullName;
+                users[index].role = role;
+                users[index].active = active;
+                
+                // Atualizar senha apenas se fornecida
+                if (password) {
+                    users[index].password = btoa(password);
+                }
+                
+                // Se estiver editando a si mesmo, atualizar currentUser
+                if (currentUser.id === parseInt(id)) {
+                    currentUser = users[index];
+                    localStorage.setItem('almoxarifado_currentUser', JSON.stringify(currentUser));
+                    updateUserInterface();
+                }
+                
+                showToast('Usuário atualizado com sucesso!', 'success');
+            }
+            
+            saveData();
+            closeUserModal();
+            renderUsers();
+        }
+
+        function editUser(id) {
+            const user = users.find(u => u.id === id);
+            if (user) openUserModal(user);
+        }
+
+        function toggleUserStatus(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            
+            const action = user.active ? 'desativar' : 'ativar';
+            if (confirm(`Deseja ${action} o usuário "${user.fullName}"?`)) {
+                user.active = !user.active;
+                saveData();
+                renderUsers();
+                showToast(`Usuário ${user.active ? 'ativado' : 'desativado'} com sucesso!`, 'success');
+            }
+        }
+
+        function deleteUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+            
+            if (user.id === currentUser.id) {
+                showToast('Você não pode excluir seu próprio usuário!', 'error');
+                return;
+            }
+            
+            if (confirm(`Tem certeza que deseja excluir o usuário "${user.fullName}"?\n\nEsta ação não pode ser desfeita!`)) {
+                users = users.filter(u => u.id !== id);
+                saveData();
+                renderUsers();
+                showToast('Usuário excluído com sucesso!', 'success');
+            }
+        }
+
+        // ============ INITIALIZATION ============
+        function initializeApp() {
+            updateDashboard();
+            renderMaterials();
+            renderStock();
+            renderMovements();
+            renderUsers();
+            populateMaterialSelects();
+            
+            // Set default dates
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0, 16);
+            document.getElementById('entry-date').value = dateStr;
+            document.getElementById('exit-date').value = dateStr;
+        }
+
+        // ============ NAVIGATION ============
+        function showSection(sectionName) {
+            // Verificar permissões
+            if (sectionName === 'users' && (!currentUser || currentUser.role !== 'admin')) {
+                showToast('Acesso negado! Apenas administradores.', 'error');
+                return;
+            }
+            
+            // Hide all sections
+            document.querySelectorAll('main > div > section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Show target section
+            document.getElementById(`section-${sectionName}`).classList.remove('hidden');
+            
+            // Update nav active state
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('border-blue-600', 'text-blue-600', 'bg-blue-50');
+                item.classList.add('border-transparent');
+            });
+            
+            const activeNav = document.getElementById(`nav-${sectionName}`);
+            if (activeNav) {
+                activeNav.classList.remove('border-transparent');
+                activeNav.classList.add('border-blue-600', 'text-blue-600', 'bg-blue-50');
+            }
+            
+            // Update page title
+            const titles = {
+                'dashboard': { title: 'Dashboard', subtitle: 'Visão geral do almoxarifado' },
+                'materials': { title: 'Cadastro de Materiais', subtitle: 'Gerencie os materiais do sistema' },
+                'stock': { title: 'Controle de Estoque', subtitle: 'Visualize e gerencie o estoque atual' },
+                'movements': { title: 'Movimentações', subtitle: 'Histórico de entradas e saídas' },
+                'users': { title: 'Gerenciamento de Usuários', subtitle: 'Administre os usuários do sistema' }
+            };
+            
+            document.getElementById('page-title').textContent = titles[sectionName].title;
+            document.getElementById('page-subtitle').textContent = titles[sectionName].subtitle;
+        }
+
+        // ============ DASHBOARD ============
+        function updateDashboard() {
+            // Calculate stats
+            const totalItems = materials.length;
+            const okItems = materials.filter(m => m.stock > m.minStock).length;
+            const warningItems = materials.filter(m => m.stock <= m.minStock && m.stock > 0).length;
+            const criticalItems = materials.filter(m => m.stock === 0).length;
+            
+            document.getElementById('stat-total-items').textContent = totalItems;
+            document.getElementById('stat-ok-items').textContent = okItems;
+            document.getElementById('stat-warning-items').textContent = warningItems;
+            document.getElementById('stat-critical-items').textContent = criticalItems;
+            
+            // Show notification badge if there are low stock items
+            const notificationBadge = document.getElementById('notification-badge');
+            if (warningItems > 0 || criticalItems > 0) {
+                notificationBadge.classList.remove('hidden');
+            } else {
+                notificationBadge.classList.add('hidden');
+            }
+            
+            // Render recent movements
+            renderRecentMovements();
+            
+            // Render low stock alerts
+            renderLowStockAlerts();
+        }
+
+        function renderRecentMovements() {
+            const container = document.getElementById('recent-movements-list');
+            const recentMovements = [...movements].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+            
+            if (recentMovements.length === 0) {
+                container.innerHTML = '<div class="px-6 py-8 text-center text-slate-500">Nenhuma movimentação registrada</div>';
+                return;
+            }
+            
+            container.innerHTML = recentMovements.map(m => {
+                const material = materials.find(mat => mat.id === m.materialId);
+                const isEntry = m.type === 'entry';
+                return `
+                    <div class="px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full ${isEntry ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'} flex items-center justify-center">
+                                <i class="fas fa-${isEntry ? 'arrow-down' : 'arrow-up'}"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-slate-800">${material ? material.name : 'Material não encontrado'}</p>
+                                <p class="text-xs text-slate-500">${formatDateTime(m.date)} • ${m.responsible}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold ${isEntry ? 'text-emerald-600' : 'text-rose-600'}">
+                                ${isEntry ? '+' : '-'}${m.quantity} ${material ? unitLabels[material.unit] : ''}
+                            </p>
+                            <p class="text-xs text-slate-500">${isEntry ? 'Entrada' : 'Saída'}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLowStockAlerts() {
+            const container = document.getElementById('low-stock-list');
+            const lowStockMaterials = materials.filter(m => m.stock <= m.minStock).sort((a, b) => a.stock - b.stock);
+            
+            if (lowStockMaterials.length === 0) {
+                container.innerHTML = `
+                    <div class="px-6 py-8 text-center">
+                        <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-check-circle text-emerald-500 text-2xl"></i>
+                        </div>
+                        <p class="text-slate-600 font-medium">Estoque em dia!</p>
+                        <p class="text-sm text-slate-500">Todos os materiais estão com níveis adequados</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = lowStockMaterials.map(m => {
+                const isCritical = m.stock === 0;
+                const statusClass = isCritical ? 'low-stock' : 'medium-stock';
+                const statusText = isCritical ? 'Esgotado' : 'Estoque Baixo';
+                const statusIcon = isCritical ? 'times-circle' : 'exclamation-triangle';
+                
+                return `
+                    <div class="px-6 py-4 ${statusClass} flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center ${isCritical ? 'text-rose-600' : 'text-amber-600'}">
+                                <i class="fas fa-${statusIcon}"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">${m.name}</p>
+                                <p class="text-xs text-slate-600">Mínimo: ${m.minStock} ${unitLabels[m.unit]}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-bold ${isCritical ? 'text-rose-600' : 'text-amber-600'}">${m.stock}</p>
+                            <p class="text-xs font-medium text-slate-600">${statusText}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ============ MATERIALS CRUD ============
+        function renderMaterials() {
+            const tbody = document.getElementById('materials-table-body');
+            const searchTerm = document.getElementById('materialSearch').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            
+            let filteredMaterials = materials;
+            
+            if (searchTerm) {
+                filteredMaterials = filteredMaterials.filter(m => 
+                    m.name.toLowerCase().includes(searchTerm) || 
+                    m.code.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (categoryFilter) {
+                filteredMaterials = filteredMaterials.filter(m => m.category === categoryFilter);
+            }
+            
+            if (filteredMaterials.length === 0) {
+                document.getElementById('empty-materials').classList.remove('hidden');
+                tbody.innerHTML = '';
+                return;
+            }
+            
+            document.getElementById('empty-materials').classList.add('hidden');
+            
+            tbody.innerHTML = filteredMaterials.map(m => {
+                const stockStatus = getStockStatus(m);
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 text-sm font-medium text-slate-900">${m.code || '-'}</td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-slate-900">${m.name}</div>
+                            <div class="text-xs text-slate-500">${m.description || ''}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-600">${categoryLabels[m.category] || m.category}</td>
+                        <td class="px-6 py-4 text-sm text-slate-600">${unitLabels[m.unit]}</td>
+                        <td class="px-6 py-4 text-sm text-slate-600">${m.minStock}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${stockStatus.class}">
+                                ${stockStatus.label}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="editMaterial(${m.id})" class="text-blue-600 hover:text-blue-800 mr-3 text-sm font-medium" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            ${currentUser && currentUser.role === 'admin' ? `
+                                <button onclick="deleteMaterial(${m.id})" class="text-rose-600 hover:text-rose-800 text-sm font-medium" title="Excluir">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function getStockStatus(material) {
+            if (material.stock === 0) {
+                return { class: 'bg-rose-100 text-rose-700', label: 'Esgotado' };
+            } else if (material.stock <= material.minStock) {
+                return { class: 'bg-amber-100 text-amber-700', label: 'Baixo' };
+            } else {
+                return { class: 'bg-emerald-100 text-emerald-700', label: 'OK' };
+            }
+        }
+
+        function openMaterialModal(material = null) {
+            const modal = document.getElementById('material-modal');
+            const form = document.getElementById('material-form');
+            const title = document.getElementById('material-modal-title');
+            
+            if (material) {
+                title.textContent = 'Editar Material';
+                document.getElementById('material-id').value = material.id;
+                document.getElementById('material-name').value = material.name;
+                document.getElementById('material-code').value = material.code || '';
+                document.getElementById('material-category').value = material.category;
+                document.getElementById('material-unit').value = material.unit;
+                document.getElementById('material-min-stock').value = material.minStock;
+                document.getElementById('material-description').value = material.description || '';
+            } else {
+                title.textContent = 'Novo Material';
+                form.reset();
+                document.getElementById('material-id').value = '';
+            }
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMaterialModal() {
+            const modal = document.getElementById('material-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveMaterial(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('material-id').value;
+            const name = document.getElementById('material-name').value.trim();
+            const code = document.getElementById('material-code').value.trim();
+            const category = document.getElementById('material-category').value;
+            const unit = document.getElementById('material-unit').value;
+            const minStock = parseInt(document.getElementById('material-min-stock').value);
+            const description = document.getElementById('material-description').value.trim();
+            
+            if (!name || !category) {
+                showToast('Preencha todos os campos obrigatórios!', 'error');
+                return;
+            }
+            
+            if (id) {
+                // Edit existing
+                const index = materials.findIndex(m => m.id === parseInt(id));
+                if (index !== -1) {
+                    materials[index] = {
+                        ...materials[index],
+                        name,
+                        code,
+                        category,
+                        unit,
+                        minStock,
+                        description
+                    };
+                    showToast('Material atualizado com sucesso!', 'success');
+                }
+            } else {
+                // Create new
+                const newMaterial = {
+                    id: Date.now(),
+                    name,
+                    code,
+                    category,
+                    unit,
+                    minStock,
+                    description,
+                    stock: 0
+                };
+                materials.push(newMaterial);
+                showToast('Material cadastrado com sucesso!', 'success');
+            }
+            
+            saveData();
+            closeMaterialModal();
+            renderMaterials();
+            renderStock();
+            populateMaterialSelects();
+        }
+
+        function editMaterial(id) {
+            const material = materials.find(m => m.id === id);
+            if (material) openMaterialModal(material);
+        }
+
+        function deleteMaterial(id) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Apenas administradores podem excluir materiais!', 'error');
+                return;
+            }
+            
+            const material = materials.find(m => m.id === id);
+            if (!material) return;
+            
+            if (material.stock > 0) {
+                showToast('Não é possível excluir material com estoque!', 'error');
+                return;
+            }
+            
+            if (confirm(`Tem certeza que deseja excluir o material "${material.name}"?`)) {
+                materials = materials.filter(m => m.id !== id);
+                saveData();
+                renderMaterials();
+                renderStock();
+                populateMaterialSelects();
+                showToast('Material excluído com sucesso!', 'success');
+            }
+        }
+
+        function filterMaterials() {
+            renderMaterials();
+        }
+
+        // ============ STOCK ============
+        function renderStock() {
+            const tbody = document.getElementById('stock-table-body');
+            const searchTerm = document.getElementById('stockSearch').value.toLowerCase();
+            
+            let filteredMaterials = materials;
+            
+            if (searchTerm) {
+                filteredMaterials = filteredMaterials.filter(m => 
+                    m.name.toLowerCase().includes(searchTerm) || 
+                    m.code.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            tbody.innerHTML = filteredMaterials.map(m => {
+                const stockStatus = getStockStatus(m);
+                const statusClass = m.stock === 0 ? 'low-stock' : (m.stock <= m.minStock ? 'medium-stock' : 'normal-stock');
+                
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors ${statusClass}">
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-bold text-slate-900">${m.name}</div>
+                            <div class="text-xs text-slate-500">${m.code || ''}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-600">${categoryLabels[m.category] || m.category}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="text-lg font-bold ${m.stock === 0 ? 'text-rose-600' : (m.stock <= m.minStock ? 'text-amber-600' : 'text-emerald-600')}">
+                                ${m.stock}
+                            </span>
+                            <span class="text-xs text-slate-500 block">${unitLabels[m.unit]}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center text-sm text-slate-600">${m.minStock}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${stockStatus.class}">
+                                ${stockStatus.label}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="openEntryModal(${m.id})" class="text-emerald-600 hover:text-emerald-800 mr-2 text-sm font-medium" title="Registrar Entrada">
+                                <i class="fas fa-plus-circle"></i>
+                            </button>
+                            <button onclick="openExitModal(${m.id})" class="text-rose-600 hover:text-rose-800 text-sm font-medium" title="Registrar Saída">
+                                <i class="fas fa-minus-circle"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterStock() {
+            renderStock();
+        }
+
+        // ============ MOVEMENTS ============
+        function renderMovements() {
+            const tbody = document.getElementById('movements-table-body');
+            const searchTerm = document.getElementById('movementSearch').value.toLowerCase();
+            const typeFilter = document.getElementById('movementTypeFilter').value;
+            const dateFilter = document.getElementById('movementDateFilter').value;
+            
+            let filteredMovements = [...movements].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            if (searchTerm) {
+                filteredMovements = filteredMovements.filter(m => {
+                    const material = materials.find(mat => mat.id === m.materialId);
+                    return material && material.name.toLowerCase().includes(searchTerm) ||
+                           m.responsible.toLowerCase().includes(searchTerm);
+                });
+            }
+            
+            if (typeFilter) {
+                filteredMovements = filteredMovements.filter(m => m.type === typeFilter);
+            }
+            
+            if (dateFilter) {
+                filteredMovements = filteredMovements.filter(m => m.date.startsWith(dateFilter));
+            }
+            
+            tbody.innerHTML = filteredMovements.map(m => {
+                const material = materials.find(mat => mat.id === m.materialId);
+                const isEntry = m.type === 'entry';
+                
+                return `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 text-sm text-slate-600">${formatDateTime(m.date)}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${isEntry ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                <i class="fas fa-${isEntry ? 'arrow-down' : 'arrow-up'} mr-1"></i>
+                                ${isEntry ? 'Entrada' : 'Saída'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm font-medium text-slate-900">${material ? material.name : 'Material não encontrado'}</td>
+                        <td class="px-6 py-4 text-center text-sm font-bold ${isEntry ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isEntry ? '+' : '-'}${m.quantity}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-600">${m.responsible}</td>
+                        <td class="px-6 py-4 text-sm text-slate-600">
+                            ${m.destination ? `<span class="text-xs bg-slate-100 px-2 py-1 rounded">${m.destination}</span>` : ''}
+                            ${m.notes ? `<div class="text-xs text-slate-500 mt-1">${m.notes}</div>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterMovements() {
+            renderMovements();
+        }
+
+        function exportMovements() {
+            const csvContent = [
+                ['Data', 'Tipo', 'Material', 'Quantidade', 'Responsável', 'Destino', 'Observação'].join(','),
+                ...movements.map(m => {
+                    const material = materials.find(mat => mat.id === m.materialId);
+                    return [
+                        formatDateTime(m.date),
+                        m.type === 'entry' ? 'Entrada' : 'Saída',
+                        material ? material.name : 'N/A',
+                        m.quantity,
+                        m.responsible,
+                        m.destination || '',
+                        m.notes || ''
+                    ].join(',');
+                })
+            ].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `movimentacoes_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            
+            showToast('Arquivo exportado com sucesso!', 'success');
+        }
+
+        // ============ ENTRY/EXIT MODALS ============
+        function populateMaterialSelects() {
+            const entrySelect = document.getElementById('entry-material');
+            const exitSelect = document.getElementById('exit-material');
+            
+            const options = materials.map(m => 
+                `<option value="${m.id}">${m.name} (Estoque: ${m.stock} ${unitLabels[m.unit]})</option>`
+            ).join('');
+            
+            entrySelect.innerHTML = '<option value="">Selecione o material...</option>' + options;
+            exitSelect.innerHTML = '<option value="">Selecione o material...</option>' + options;
+            
+            // Add change event to exit select to show stock info
+            exitSelect.onchange = function() {
+                const materialId = parseInt(this.value);
+                const material = materials.find(m => m.id === materialId);
+                const infoEl = document.getElementById('exit-stock-info');
+                
+                if (material) {
+                    infoEl.textContent = `Estoque atual: ${material.stock} ${unitLabels[material.unit]}`;
+                    infoEl.classList.remove('hidden');
+                } else {
+                    infoEl.classList.add('hidden');
+                }
+            };
+        }
+
+        function openEntryModal(materialId = null) {
+            const modal = document.getElementById('entry-modal');
+            document.getElementById('entry-form').reset();
+            
+            // Reset date to now
+            const now = new Date();
+            document.getElementById('entry-date').value = now.toISOString().slice(0, 16);
+            
+            if (materialId) {
+                document.getElementById('entry-material').value = materialId;
+            }
+            
+            // Pre-fill responsible with current user
+            if (currentUser) {
+                document.getElementById('entry-responsible').value = currentUser.fullName;
+            }
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEntryModal() {
+            const modal = document.getElementById('entry-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEntry(e) {
+            e.preventDefault();
+            
+            const materialId = parseInt(document.getElementById('entry-material').value);
+            const quantity = parseInt(document.getElementById('entry-quantity').value);
+            const date = document.getElementById('entry-date').value;
+            const responsible = document.getElementById('entry-responsible').value.trim();
+            const notes = document.getElementById('entry-notes').value.trim();
+            
+            if (!materialId || !quantity || !date || !responsible) {
+                showToast('Preencha todos os campos obrigatórios!', 'error');
+                return;
+            }
+            
+            // Update stock
+            const material = materials.find(m => m.id === materialId);
+            if (material) {
+                material.stock += quantity;
+                
+                // Record movement
+                const movement = {
+                    id: Date.now(),
+                    type: 'entry',
+                    materialId,
+                    quantity,
+                    date,
+                    responsible,
+                    notes,
+                    destination: ''
+                };
+                
+                movements.push(movement);
+                
+                saveData();
+                closeEntryModal();
+                updateDashboard();
+                renderMaterials();
+                renderStock();
+                renderMovements();
+                populateMaterialSelects();
+                
+                showToast(`Entrada de ${quantity} ${unitLabels[material.unit]} de ${material.name} registrada!`, 'success');
+            }
+        }
+
+        function openExitModal(materialId = null) {
+            const modal = document.getElementById('exit-modal');
+            document.getElementById('exit-form').reset();
+            document.getElementById('exit-stock-info').classList.add('hidden');
+            
+            // Reset date to now
+            const now = new Date();
+            document.getElementById('exit-date').value = now.toISOString().slice(0, 16);
+            
+            if (materialId) {
+                document.getElementById('exit-material').value = materialId;
+                // Trigger change event to show stock info
+                document.getElementById('exit-material').onchange();
+            }
+            
+            // Pre-fill responsible with current user
+            if (currentUser) {
+                document.getElementById('exit-responsible').value = currentUser.fullName;
+            }
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeExitModal() {
+            const modal = document.getElementById('exit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveExit(e) {
+            e.preventDefault();
+            
+            const materialId = parseInt(document.getElementById('exit-material').value);
+            const quantity = parseInt(document.getElementById('exit-quantity').value);
+            const date = document.getElementById('exit-date').value;
+            const responsible = document.getElementById('exit-responsible').value.trim();
+            const destination = document.getElementById('exit-destination').value.trim();
+            const notes = document.getElementById('exit-notes').value.trim();
+            
+            if (!materialId || !quantity || !date || !responsible || !destination) {
+                showToast('Preencha todos os campos obrigatórios!', 'error');
+                return;
+            }
+            
+            // Check stock
+            const material = materials.find(m => m.id === materialId);
+            if (!material) {
+                showToast('Material não encontrado!', 'error');
+                return;
+            }
+            
+            if (material.stock < quantity) {
+                showToast(`Estoque insuficiente! Disponível: ${material.stock} ${unitLabels[material.unit]}`, 'error');
+                return;
+            }
+            
+            // Update stock
+            material.stock -= quantity;
+            
+            // Record movement
+            const movement = {
+                id: Date.now(),
+                type: 'exit',
+                materialId,
+                quantity,
+                date,
+                responsible,
+                notes,
+                destination
+            };
+            
+            movements.push(movement);
+            
+            saveData();
+            closeExitModal();
+            updateDashboard();
+            renderMaterials();
+            renderStock();
+            renderMovements();
+            populateMaterialSelects();
+            
+            showToast(`Saída de ${quantity} ${unitLabels[material.unit]} de ${material.name} registrada!`, 'success');
+        }
+
+        // ============ UTILITIES ============
+        function saveData() {
+            localStorage.setItem('almoxarifado_materials', JSON.stringify(materials));
+            localStorage.setItem('almoxarifado_movements', JSON.stringify(movements));
+            localStorage.setItem('almoxarifado_users', JSON.stringify(users));
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastMessage = document.getElementById('toast-message');
+            
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toastIcon.className = 'fas fa-times-circle text-rose-400';
+            } else {
+                toastIcon.className = 'fas fa-check-circle text-emerald-400';
+            }
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        function formatDateTime(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('pt-BR');
+        }
+
+        function globalSearch(value) {
+            // If in materials section, filter materials
+            if (!document.getElementById('section-materials').classList.contains('hidden')) {
+                document.getElementById('materialSearch').value = value;
+                filterMaterials();
+            }
+            // If in stock section, filter stock
+            else if (!document.getElementById('section-stock').classList.contains('hidden')) {
+                document.getElementById('stockSearch').value = value;
+                filterStock();
+            }
+            // If in movements section, filter movements
+            else if (!document.getElementById('section-movements').classList.contains('hidden')) {
+                document.getElementById('movementSearch').value = value;
+                filterMovements();
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+        });
+    </script>
+</body>
+</html>
